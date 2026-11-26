@@ -4,26 +4,28 @@ description = "Enable and configure services."
 weight = 1
 +++
 
-Services are off by default. Plugins that use a disabled service still get
-initialized, but their registrations and calls will fail. Some services also
-need settings and/or secrets.
+Services are off by default. Plugins that use a disabled service still
+initialize, but their calls to it fail. Some services also need settings or
+secrets.
 
 {% <collapsible title="Discord"> %}
 Connects to Discord. Create an application as described in Discord's
 [getting started guide](https://docs.discord.com/developers/quick-start/getting-started),
-and put its bot token in `.env`, in the directory wpbs runs from:
+and give the project its bot token from the project's directory. The CLI asks
+for it, or reads it from stdin:
 
-```sh,name=.env
-DISCORD_BOT_TOKEN=your-token
+```sh
+wpbs secret set discord.bot-token
 ```
 
-wpbs does not start without the token while the service is enabled.
+The daemon stores it encrypted and never shows it again. The project does not
+start without it while the service is enabled.
 
 Enable the service with the
 [gateway intents](https://docs.discord.com/developers/events/gateway#gateway-intents)
 your plugins need. Their documentation lists them.
 
-```yaml,name=config.yaml
+```yaml,name=project.yaml
 services:
   discord:
     enabled: true
@@ -40,22 +42,20 @@ in Discord's developer portal.
 
 ### Interactions
 
-Commands, message components, and modals that plugins register stay registered
-while wpbs is stopped. Commands stay listed in Discord, and components and
-modals sent before a restart work again once wpbs runs. On start, wpbs removes
-the ones plugins no longer register, including those of removed or renamed
-plugin entries.
+Commands, message components, and modals stay registered until the plugin
+removes them, or its entry is removed or renamed, also while the project is
+stopped. Events and interactions that arrive while it is stopped are lost.
 
-Commands that share a name get numbered names, such as `/hello-1` and
-`/hello-2`.
+A command whose name is taken gets a number, such as `/hello-2` next to
+`/hello`. Names never change afterwards.
 {% </collapsible> %}
 
 {% <collapsible title="Scheduler"> %}
-Runs plugin jobs on cron schedules. Schedules follow the system's time zone,
-which is UTC in the Docker image unless `TZ` is set, such as
-`TZ: Europe/Brussels`.
+Runs plugin jobs on cron schedules, and one-shots at a point in time. While the
+project is stopped, crons skip the times they miss, and one-shots that come due
+run once it starts again. Schedules use the daemon's time zone.
 
-```yaml,name=config.yaml
+```yaml,name=project.yaml
 services:
   scheduler:
     enabled: true
