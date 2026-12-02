@@ -23,24 +23,26 @@ use twilight_util::builder::{
 ```
 
 ```rust,name=greeter/src/discord.rs,hl_lines=3-5
-        interactions::{
-            exports::wpbs_services::discord::interaction_handler,
-            wpbs_services::discord::registrations::{
-                ApplicationCommand, InteractionKind, MessageComponent,
+            interactions::{
+                exports::wpbs_services::discord::interaction_handler,
+                wpbs_services::discord::interactions::{
+                    ApplicationCommand, InteractionKind, MessageComponent,
+                },
             },
-        },
 ```
 
 ## Registering the Button
 
 Registering a `MessageComponent` generates the custom ID Discord identifies it
-by. Like the command, the component stays registered when wpbs stops, so buttons
-sent before a restart keep working. Registering it again has no effect and keeps
-the custom ID:
+by. An existing component is kept as it is: `update` would generate a new custom
+ID, and buttons sent earlier would stop working.
 
 ```rust,name=greeter/src/discord.rs
 async fn register_button() -> anyhow::Result<()> {
-    MessageComponent::new("wave").register().await?;
+    match MessageComponent::new("wave").register().await {
+        Err(HostError::AlreadyExists) => {}
+        result => result?,
+    }
 
     Ok(())
 }

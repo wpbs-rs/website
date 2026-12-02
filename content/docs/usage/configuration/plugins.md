@@ -6,34 +6,47 @@ weight = 2
 
 Each entry under `plugins` runs one plugin. The key names it:
 
-```yaml,name=config.yaml
+```yaml,name=project.yaml
 plugins:
   hello-world:
-    plugin: wpbs/hello-world:0.1.0
+    plugin: hello-world:0.1.0
 ```
 
 A plugin that cannot be loaded or fails to initialize is logged and left out;
-wpbs runs the others.
+the daemon runs the others.
 
 ## Sources
 
-`plugin` has the form `namespace/name:version`, with an exact version:
+`plugin` is a reference, written like a Docker image reference:
 
-- Published plugins come from OCI registries, public or private, the same kind
-  that hosts container images. wpbs downloads each one once, and stores it as
-  `plugins/binaries/<namespace>/<name>/<version>/plugin.wasm`.
-- The `local` namespace loads your own plugin from
-  `plugins/binaries/local/<name>/<version>/plugin.wasm`.
+- `hello-world:0.1.0`: an official plugin, short for
+  `ghcr.io/wpbs-rs/hello-world:0.1.0`.
+- `ghcr.io/someone/their-plugin:1.2.0`: a plugin from any OCI registry, public
+  or private.
+- `local/greeter:0.1.0`: your own plugin, uploaded with the CLI:
+
+  ```sh
+  wpbs plugin upload greeter.wasm local/greeter:0.1.0
+  ```
+
+  Uploading a version again replaces it, and restarts the plugins that use it.
+
+The daemon downloads a plugin when it is added or its reference changes, and
+keeps running that download, even if the tag later moves.
+
+Plugins stay cached for other projects after the last one stops using them.
+`wpbs plugin ls` lists them, `wpbs plugin rm` removes one, and
+`wpbs plugin prune` removes all unused ones.
 
 ## Settings and Environment
 
 `settings` configures the plugin, and `environment` sets environment variables
 for it:
 
-```yaml,name=config.yaml
+```yaml,name=project.yaml
 plugins:
   hello-world:
-    plugin: wpbs/hello-world:0.1.0
+    plugin: hello-world:0.1.0
     settings:
       greeting: Good morning!
     environment:
@@ -42,8 +55,8 @@ plugins:
 
 ## Working Directory
 
-Each entry gets a working directory for files, in
-`plugins/workspaces/<project name>/<key>`.
+Each entry gets a working directory for files, in the daemon's data directory.
+It is deleted when the entry is removed.
 
 ## Duplicate Plugins
 
